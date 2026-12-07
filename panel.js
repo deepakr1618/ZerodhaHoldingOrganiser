@@ -16,7 +16,7 @@
   root.innerHTML = `
     <section class="panel" aria-label="Grouped holdings">
       <div class="top"><div><h2>Grouped holdings</h2><p class="sub" id="counts"></p></div>
-        <button id="manage">Edit sectors</button></div>
+        <div class="actions"><button id="manage">Edit sectors</button><button id="rename" hidden>Rename group</button></div></div>
       <div class="bar"><div class="seg" role="group" aria-label="Group holdings by">
         <button id="sector">Sectors</button><button id="custom">Custom groups</button></div>
         <div class="actions"><label class="field">Default sort <select id="sort">
@@ -33,9 +33,21 @@
       <form class="edit-foot"><label for="label" id="label-title"></label><div class="line">
         <input type="text" id="label" list="labels" maxlength="80" autocomplete="off"><datalist id="labels"></datalist>
         <button class="primary" id="apply" type="submit">Apply</button></div>
-        <small id="hint"></small><small role="status" id="selection"></small></form></dialog>`;
+        <small id="hint"></small><small role="status" id="selection"></small></form></dialog>
+    <dialog id="rename-dialog" aria-labelledby="rename-title">
+      <div class="edit-head"><h3 id="rename-title">Rename custom group</h3><button id="rename-close">Close</button></div>
+      <form id="rename-form" class="edit-foot">
+        <label for="rename-from">Group</label>
+        <select id="rename-from" required></select>
+        <label for="rename-to">New name</label>
+        <input type="text" id="rename-to" maxlength="80" autocomplete="off" required>
+        <small id="rename-error" role="alert" hidden></small>
+        <button class="primary" id="rename-save" type="submit">Save name</button>
+      </form>
+    </dialog>`;
   const $ = id => root.getElementById(id);
   const dialog = root.querySelector("dialog");
+  const renameDialog = $("rename-dialog");
   let items = [], currentGroups = [], signature = null, timer, editorSymbols = [];
   const selection = new Set();
   let editMode;
@@ -44,7 +56,7 @@
   const fallback = m => m === "sector" ? "Unclassified" : "Ungrouped";
   const sort = () => ["symbol","value","pnl","net","day"].includes(prefs.sort) ? prefs.sort : "symbol";
   const direction = () => prefs.direction === -1 ? -1 : 1;
-  const foldKey = label => "fold/" + mode() + "/" + label;
+  const foldKey = (label, groupMode = mode()) => "fold/" + groupMode + "/" + label;
   const amount = value => value === null ? "—" : currency.format(value);
   function el(tag, text, className) {
     const node = document.createElement(tag);
@@ -68,6 +80,10 @@
       notice("Chrome could not save this change. Refresh Kite and try again.");
       return false;
     }
+  }
+  function assignments(groupMode) {
+    return Object.entries(prefs).filter(([key,value]) =>
+      key.startsWith(groupMode + "/") && typeof value === "string" && value.length);
   }
   function holdingsTable(group) {
     const wrap = el("div", undefined, "scroll");
@@ -154,6 +170,7 @@
     $("custom").setAttribute("aria-pressed",String(m === "custom"));
     $("manage").textContent = m === "sector" ? "Edit sectors" : "Manage groups";
     $("manage").disabled = !items.length;
+    $("rename").hidden = m !== "custom" || !assignments("custom").length;
     $("sort").value = key;
     const order = direction() === 1 ? "Ascending" : "Descending";
     $("direction").textContent = direction() === 1 ? "↑" : "↓";
@@ -247,7 +264,7 @@
     $("hint").textContent = editMode === "sector" ? "Apply an empty name to restore automatic classification." :
       "Apply an empty name to move the selection to Ungrouped.";
     const labels = new Set(editMode === "sector" ? [...Object.values(kiteSectors), "Mutual funds"] : []);
-    for (const [key,value] of Object.entries(prefs)) if (value && key.startsWith(editMode + "/")) labels.add(value);
+    for (const [,value] of assignments(editMode)) labels.add(value);
     $("labels").replaceChildren(...[...labels].sort(model.collator.compare).map(label => new Option(label,label)));
     showList();
     dialog.showModal();
@@ -261,13 +278,61 @@
     }
     showList();
   };
-  root.querySelector("form").onsubmit = async event => {
+  dialog.querySelector("form").onsubmit = async event => {
     event.preventDefault();
     if (!selection.size) return;
     const label = $("label").value.trim();
     const changes = Object.fromEntries([...selection].map(symbol => [editMode + "/" + model.symbolKey(symbol),label]));
     if (await save(changes)) dialog.close();
     else $("selection").textContent = $("notice").textContent;
+  };
+
+  function renameError(message = "") {
+    $("rename-error").textContent = message;
+    $("rename-error").hidden = !message;
+  }
+  $("rename").onclick = () => {
+    const names = [...new Set(assignments("custom").map(([,name]) => name))].sort(model.collator.compare);
+    if (!names.length) return;
+    $("rename-from").replaceChildren(...names.map(name => new Option(name,name)));
+    $("rename-to").value = $("rename-from").value;
+    renameError();
+    renameDialog.showModal();
+    $("rename-from").focus();
+  };
+  $("rename-close").onclick = () => renameDialog.close();
+  $("rename-from").onchange = () => {
+    $("rename-to").value = $("rename-from").value;
+    renameError();
+  };
+  $("rename-to").oninput = () => renameError();
+  $("rename-form").onsubmit = async event => {
+    event.preventDefault();
+    if ($("rename-save").disabled) return;
+    const from = $("rename-from").value;
+    const to = $("rename-to").value.trim();
+    if (!to) { renameError("Enter a group name."); return; }
+    if (from === to) { renameDialog.close(); return; }
+    const assigned = assignments("custom");
+    if (assigned.some(([,name]) => name !== from && name.toLowerCase() === to.toLowerCase()) ||
+        to.toLowerCase() === fallback("custom").toLowerCase()) {
+      renameError("That name is already in use. Choose a different name.");
+      return;
+    }
+    const changes = Object.fromEntries(assigned.filter(([,name]) => name === from).map(([key]) => [key,to]));
+    if (!Object.keys(changes).length) {
+      renameError("This group is no longer available. Close and reopen Rename group.");
+      return;
+    }
+    const oldFold = foldKey(from,"custom"), newFold = foldKey(to,"custom");
+    const oldSort = model.sortKey("custom",from), newSort = model.sortKey("custom",to);
+    Object.assign(changes, {[newFold]:Boolean(prefs[oldFold]),[newSort]:prefs[oldSort] ?? null,
+      [oldFold]:null,[oldSort]:null});
+    $("rename-save").disabled = true;
+    const saved = await save(changes);
+    $("rename-save").disabled = false;
+    if (saved) renameDialog.close();
+    else renameError($("notice").textContent);
   };
 
   function scan() {
@@ -278,6 +343,7 @@
     const emptyParent = onHoldings && document.querySelector(".holdings");
     if (!anchor && (!emptyParent || !emptyParent.getClientRects().length)) {
       if (dialog.open) dialog.close();
+      if (renameDialog.open) renameDialog.close();
       host.remove();
       items = [];
       signature = null;

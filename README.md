@@ -8,7 +8,7 @@ Each group header shows its holding count, current value, total P&L, Day’s cha
 
 ## Install
 
-1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.2.1.zip) and extract it.
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.2.2.zip) and extract it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
 4. Refresh [Kite](https://kite.zerodha.com/) and open **Holdings**.
@@ -22,6 +22,7 @@ Open **Sectors** to compare the current value and daily move of Financial Servic
 ## Controls
 
 - Switch between **Sectors** and **Custom groups**. Use **Edit sectors** to override a classification or **Manage groups** to assign selected holdings to a group.
+- In **Custom groups**, click **Rename group**, select an existing group, enter its new name, and click **Save name**. This updates all of the group’s assignments, including holdings hidden by a filter, and preserves its sort and collapse settings.
 - Click a group header to expand or collapse it. Current value, total P&L, Day’s change and Day’s P&L remain visible when collapsed.
 - Click any data column to sort holdings in that group. Click it again to reverse the order. Each group remembers its sort. **Use default sort** returns that group to the toolbar setting.
 - **Chart**, **B**, and **S** open the holding’s native Kite chart, buy or sell flow when available. Order review and submission happen in Kite. For mutual funds, Kite can open the corresponding flow in Coin.
