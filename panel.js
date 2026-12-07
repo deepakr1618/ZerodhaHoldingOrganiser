@@ -48,6 +48,12 @@
   const $ = id => root.getElementById(id);
   const dialog = root.querySelector("dialog");
   const renameDialog = $("rename-dialog");
+  // Outside the shadow root, Kite sees the panel host instead of the focused input.
+  for (const editor of [dialog, renameDialog]) {
+    for (const type of ["keydown", "keypress", "keyup"]) {
+      editor.addEventListener(type, event => event.stopPropagation());
+    }
+  }
   let items = [], currentGroups = [], signature = null, timer, editorSymbols = [];
   const selection = new Set();
   let editMode;
