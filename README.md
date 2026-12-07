@@ -1,5 +1,12 @@
 # Zerodha Holding Organiser
 
+Organized Group View 
+<img width="1097" height="339" alt="Screenshot 2026-12-07 133419" src="https://github.com/user-attachments/assets/9017c7bf-12ba-46a7-a612-af370a8bd307" />
+
+Sector Based View
+<img width="1112" height="871" alt="Screenshot 2026-12-07 133349" src="https://github.com/user-attachments/assets/e7ecf174-791a-41e1-9b72-07595e9220bd" />
+
+
 Zerodha Holding Organiser is a Chrome extension for the Holdings page on Zerodha Kite web. It adds a **Grouped holdings** panel above the regular holdings table so you can see how much of your portfolio is in a sector or strategy, which groups moved today, and which holdings contributed to that move.
 
 **Sectors** automatically groups recognised holdings by business sector, with separate categories for supported funds and trusts. **Custom groups** lets you organise the same portfolio around how you invest, with labels such as **Long-term**, **Swing trades**, or **Dividend holdings**. Switch between the two views whenever you like.
