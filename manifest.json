@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Holdings Groups for Kite",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Organise visible Kite holdings by sector or personal group, sort them, and expand or collapse each group.",
   "permissions": ["storage"],
   "content_scripts": [{

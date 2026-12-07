@@ -94,8 +94,8 @@
     };
     edit.onclick = () => openNote(key,symbol);
     bar.append(star,edit);
-    // Kite overlays its native actions on .item. Keep notes in their own line below it.
-    row.append(bar);
+    // Reserve the leading column so Kite's hover toolbar stays inside the stock column.
+    row.prepend(bar);
     const result = {key,bar,star,edit};
     controls.set(row,result);
     return result;
