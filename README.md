@@ -4,7 +4,7 @@ A Chrome extension that adds a collapsible, sortable **Grouped holdings** panel 
 
 ## Install
 
-1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/dist/ZerodhaHoldingOrganiser-v1.2.1.zip) and extract it.
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.2.1.zip) and extract it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
 4. Refresh [Kite](https://kite.zerodha.com/) and open **Holdings**.
@@ -31,7 +31,7 @@ The extension runs on `kite.zerodha.com` and reads the Holdings table rendered b
 
 ## Development
 
-Load the repository’s `extension` folder in Chrome as an unpacked extension. The runtime uses plain JavaScript and requires no build or dependencies. After editing, reload the extension and refresh Kite.
+Load the repository folder containing `manifest.json` in Chrome as an unpacked extension. The runtime uses plain JavaScript and requires no build or dependencies. After editing, reload the extension and refresh Kite.
 
 Open a GitHub issue for bugs or suggestions. Browser and extension versions plus steps to reproduce are helpful. Redact account identifiers and holdings from screenshots and logs before posting.
 
