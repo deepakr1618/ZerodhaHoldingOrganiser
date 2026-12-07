@@ -1,0 +1,9 @@
+.marketwatch .kho-watch-tools {display:inline-flex;align-items:center;gap:2px;margin-inline-start:4px}
+.marketwatch .kho-watch-tools button {font:inherit;font-size:13px;line-height:1.2;border:0;background:transparent;color:inherit;cursor:pointer;padding:2px}
+.marketwatch .kho-watch-tools button[aria-pressed=true],.marketwatch .kho-watch-tools .kho-due,.marketwatch .kho-watch-count {color:var(--color-text-5,#d27020)}
+.marketwatch .kho-watch-tools .kho-marked {color:var(--color-text-4,#387ed1)}
+.marketwatch .kho-watch-count {margin-inline-start:5px;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference) {
+  .marketwatch .kho-watch-tools .kho-due {animation:kho-remind 1.8s ease-in-out infinite alternate}
+  @keyframes kho-remind {from {opacity:.55} to {opacity:1}}
+}
