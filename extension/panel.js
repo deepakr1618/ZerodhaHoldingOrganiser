@@ -1,0 +1,318 @@
+"use strict";
+
+(() => {
+  const model = holdingsModel;
+  const currency = new Intl.NumberFormat("en-IN", {style:"currency", currency:"INR", maximumFractionDigits:2});
+  const percent = new Intl.NumberFormat("en-IN", {style:"percent",minimumFractionDigits:2,maximumFractionDigits:2});
+  const columns = [["symbol","Instrument"],["qty","Qty."],["avg","Avg. cost"],["ltp","LTP"],
+    ["invested","Invested"],["value","Current value"],["pnl","P&L"],["net","Net chg."],["day","Day chg."]];
+  const prefs = Object.create(null);
+  const host = document.createElement("div");
+  host.id = "kite-holdings-groups";
+  const root = host.attachShadow({mode:"open"});
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(holdingsTheme);
+  root.adoptedStyleSheets = [sheet];
+  root.innerHTML = `
+    <section class="panel" aria-label="Grouped holdings">
+      <div class="top"><div><h2>Grouped holdings</h2><p class="sub" id="counts"></p></div>
+        <button id="manage">Edit sectors</button></div>
+      <div class="bar"><div class="seg" role="group" aria-label="Group holdings by">
+        <button id="sector">Sectors</button><button id="custom">Custom groups</button></div>
+        <div class="actions"><label class="field">Default sort <select id="sort">
+          <option value="symbol">Name</option><option value="value">Current value</option>
+          <option value="pnl">P&amp;L</option><option value="net">Net change %</option>
+          <option value="day">Day change %</option></select></label><button id="direction"></button></div></div>
+      <p class="notice" id="notice" role="status" hidden></p>
+      <div class="bulk"><button class="link" id="bulk"></button></div>
+      <div id="groups"></div></section>
+    <dialog aria-labelledby="edit-title"><div class="edit-head"><h3 id="edit-title"></h3><button id="close">Close</button></div>
+      <div class="edit-tools"><input type="search" id="search" aria-label="Find holdings" placeholder="Find holdings">
+      <label><input type="checkbox" id="all"> Select all matches</label></div>
+      <div class="edit-list" id="list"></div>
+      <form class="edit-foot"><label for="label" id="label-title"></label><div class="line">
+        <input type="text" id="label" list="labels" maxlength="80" autocomplete="off"><datalist id="labels"></datalist>
+        <button class="primary" id="apply" type="submit">Apply</button></div>
+        <small id="hint"></small><small role="status" id="selection"></small></form></dialog>`;
+  const $ = id => root.getElementById(id);
+  const dialog = root.querySelector("dialog");
+  let items = [], currentGroups = [], signature = null, timer, editorSymbols = [];
+  const selection = new Set();
+  let editMode;
+  let editorSectors = new Map();
+  const mode = () => prefs.mode === "custom" ? "custom" : "sector";
+  const fallback = m => m === "sector" ? "Unclassified" : "Ungrouped";
+  const sort = () => ["symbol","value","pnl","net","day"].includes(prefs.sort) ? prefs.sort : "symbol";
+  const direction = () => prefs.direction === -1 ? -1 : 1;
+  const foldKey = label => "fold/" + mode() + "/" + label;
+  const amount = value => value === null ? "—" : currency.format(value);
+  function el(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function tone(n) { return n > 0 ? "pos" : n < 0 ? "neg" : ""; }
+  function notice(message) {
+    $("notice").textContent = message;
+    $("notice").hidden = !message;
+  }
+  async function save(changes) {
+    try {
+      await chrome.storage.local.set(changes);
+      Object.assign(prefs, changes);
+      notice("");
+      render();
+      return true;
+    } catch {
+      notice("Chrome could not save this change. Refresh Kite and try again.");
+      return false;
+    }
+  }
+  function holdingsTable(group) {
+    const wrap = el("div", undefined, "scroll");
+    const table = el("table");
+    table.setAttribute("aria-label", group.label || fallback(mode()));
+    const heading = table.createTHead().insertRow();
+    const storageKey = model.sortKey(mode(),group.label);
+    if (group.override) {
+      const reset = el("button","Use default sort","link");
+      reset.onclick = () => save({[storageKey]:null});
+      table.createCaption().append(reset);
+    }
+    for (const [key,label] of columns) {
+      const th = el("th");
+      th.scope = "col";
+      const active = key === group.rowKey;
+      const next = active ? -group.rowDirection : key === "symbol" ? 1 : -1;
+      const button = el("button",label,"column-sort");
+      button.dataset.column = key;
+      button.title = "Sort " + label + (next === 1 ? " ascending" : " descending");
+      if (active) th.setAttribute("aria-sort",group.rowDirection === 1 ? "ascending" : "descending");
+      button.onclick = () => save({[storageKey]:{key,direction:next}});
+      th.append(button);
+      heading.append(th);
+      if (key === "symbol") {
+        const actions = el("th","Actions");
+        actions.scope = "col";
+        heading.append(actions);
+      }
+    }
+    const body = table.createTBody();
+    for (const item of group.members) {
+      const row = body.insertRow();
+      for (const [key] of columns) {
+        const cell = row.insertCell();
+        cell.textContent = item[key] || "—";
+        if (["pnl","net","day"].includes(key)) cell.className = tone(model.number(item[key]));
+        if (key === "symbol") row.insertCell().append(actionButtons(item));
+      }
+    }
+    wrap.append(table);
+    return wrap;
+  }
+  function actionButtons(item) {
+    const bar = el("div",undefined,"row-actions");
+    for (const [action,text] of [["Chart","Chart"],["Buy","B"],["Sell","S"]]) {
+      const button = el("button",text);
+      button.dataset.action = action;
+      button.dataset.symbol = item.symbol;
+      button.disabled = !kiteHoldingActions.available(item,action);
+      const label = action + " · " + item.symbol;
+      button.title = button.disabled ? label + " unavailable in Kite" : label;
+      button.setAttribute("aria-label",label);
+      button.onclick = async event => {
+        if (!event.isTrusted) return;
+        notice("");
+        if (!await kiteHoldingActions.open(item,action)) {
+          notice("Could not open " + action + " for " + item.symbol + ". Check its actions in Kite’s holdings table.");
+        }
+      };
+      bar.append(button);
+    }
+    return bar;
+  }
+  function metric(label, formatted, color, estimated = false) {
+    const box = el("span",undefined,"metric");
+    const approximate = estimated && formatted !== "—";
+    if (approximate) box.title = "Estimated using Kite’s displayed day-change percentage.";
+    box.append(el("small",label),el("span",(approximate ? "≈ " : "") + formatted,color));
+    return box;
+  }
+  function render() {
+    const m = mode(), key = sort();
+    currentGroups = model.groups(items,m,key,direction(),prefs);
+    const groups = $("groups");
+    const previous = root.activeElement;
+    const focused = previous?.closest("details")?.dataset.label;
+    const offsets = new Map(Array.from(groups.querySelectorAll(".scroll"), scroll =>
+      [scroll.closest("details").dataset.label, scroll.scrollLeft]));
+    const fragment = document.createDocumentFragment();
+    $("counts").textContent = items.length + (items.length === 1 ? " holding" : " holdings") + " in view · " +
+      currentGroups.length + (currentGroups.length === 1 ? " group" : " groups");
+    $("sector").setAttribute("aria-pressed",String(m === "sector"));
+    $("custom").setAttribute("aria-pressed",String(m === "custom"));
+    $("manage").textContent = m === "sector" ? "Edit sectors" : "Manage groups";
+    $("manage").disabled = !items.length;
+    $("sort").value = key;
+    const order = direction() === 1 ? "Ascending" : "Descending";
+    $("direction").textContent = direction() === 1 ? "↑" : "↓";
+    $("direction").title = order + " · Reverse sort";
+    $("direction").setAttribute("aria-label", $("direction").title);
+    const allOpen = currentGroups.every(group => !prefs[foldKey(group.label)]);
+    $("bulk").textContent = allOpen ? "Collapse all" : "Expand all";
+    $("bulk").parentElement.hidden = !currentGroups.length;
+    let restoreFocus;
+    for (const group of currentGroups) {
+      const details = el("details"), summary = el("summary");
+      details.dataset.label = group.label;
+      details.open = !prefs[foldKey(group.label)];
+      const name = el("span",undefined,"name");
+      name.append(el("span",group.label || fallback(m)),el("span",group.members.length,"count"));
+      const metrics = el("span",undefined,"group-metrics");
+      metrics.append(metric("Current value",amount(group.value)),
+        metric("Total P&L",amount(group.pnl),tone(group.pnl)),
+        metric("Day’s change",group.dayPercent === null ? "—" : percent.format(group.dayPercent / 100),tone(group.dayPercent),group.estimated),
+        metric("Day’s P&L",amount(group.dayPnl),tone(group.dayPnl),group.estimated));
+      summary.append(el("span",undefined,"chev"),name,metrics);
+      details.append(summary);
+      if (details.open) details.append(holdingsTable(group));
+      summary.addEventListener("click", event => {
+        event.preventDefault();
+        save({[foldKey(group.label)]:details.open});
+      });
+      if (focused === group.label) {
+        restoreFocus = Array.from(details.querySelectorAll("button")).find(button =>
+          (previous.dataset.column && button.dataset.column === previous.dataset.column) ||
+          (previous.dataset.action && button.dataset.action === previous.dataset.action &&
+            button.dataset.symbol === previous.dataset.symbol)) || summary;
+      }
+      fragment.append(details);
+    }
+    if (!items.length) fragment.append(el("p","No visible holding rows. Check Kite’s holdings list or filters below.","empty"));
+    groups.replaceChildren(fragment);
+    for (const scroll of groups.querySelectorAll(".scroll")) {
+      scroll.scrollLeft = offsets.get(scroll.closest("details").dataset.label) || 0;
+    }
+    restoreFocus?.focus({preventScroll:true});
+  }
+  for (const value of ["sector","custom"]) $(value).onclick = () => save({mode:value});
+  $("sort").onchange = () => save({sort:$("sort").value, direction:$("sort").value === "symbol" ? 1 : -1});
+  $("direction").onclick = () => save({direction:-direction()});
+  $("bulk").onclick = () => {
+    const collapse = currentGroups.every(group => !prefs[foldKey(group.label)]);
+    save(Object.fromEntries(currentGroups.map(group => [foldKey(group.label),collapse])));
+  };
+
+  function matches() {
+    const term = $("search").value.toLowerCase().trim();
+    return editorSymbols.filter(symbol => symbol.toLowerCase().includes(term) ||
+      (model.tag(editMode,symbol,prefs,editorSectors.get(symbol)) || fallback(editMode)).toLowerCase().includes(term));
+  }
+  function selectionStatus() {
+    const visible = matches();
+    const checked = visible.filter(symbol => selection.has(symbol)).length;
+    $("all").disabled = !visible.length;
+    $("all").checked = checked > 0 && checked === visible.length;
+    $("all").indeterminate = checked > 0 && checked < visible.length;
+    $("selection").textContent = selection.size + " selected";
+    $("apply").disabled = !selection.size;
+  }
+  function showList() {
+    const list = $("list");
+    list.replaceChildren();
+    for (const symbol of matches()) {
+      const label = el("label",undefined,"pick"), box = el("input");
+      box.type = "checkbox";
+      box.checked = selection.has(symbol);
+      box.onchange = () => {
+        if (box.checked) selection.add(symbol); else selection.delete(symbol);
+        selectionStatus();
+      };
+      label.append(box,el("span",symbol),el("small",model.tag(editMode,symbol,prefs,editorSectors.get(symbol)) || fallback(editMode)));
+      list.append(label);
+    }
+    if (!list.childElementCount) list.append(el("p","No matching holdings.","empty"));
+    selectionStatus();
+  }
+  $("manage").onclick = () => {
+    editMode = mode();
+    editorSectors = new Map(items.map(item => [item.symbol, item.sector]));
+    editorSymbols = [...editorSectors.keys()].sort(model.collator.compare);
+    selection.clear();
+    $("edit-title").textContent = editMode === "sector" ? "Edit sectors" : "Manage custom groups";
+    $("search").value = $("label").value = "";
+    $("label-title").textContent = editMode === "sector" ? "Sector for selected holdings" : "Group for selected holdings";
+    $("label").placeholder = editMode === "sector" ? "Choose or enter a sector" : "Choose or enter a group name";
+    $("hint").textContent = editMode === "sector" ? "Apply an empty name to restore automatic classification." :
+      "Apply an empty name to move the selection to Ungrouped.";
+    const labels = new Set(editMode === "sector" ? [...Object.values(kiteSectors), "Mutual funds"] : []);
+    for (const [key,value] of Object.entries(prefs)) if (value && key.startsWith(editMode + "/")) labels.add(value);
+    $("labels").replaceChildren(...[...labels].sort(model.collator.compare).map(label => new Option(label,label)));
+    showList();
+    dialog.showModal();
+    $("search").focus();
+  };
+  $("close").onclick = () => dialog.close();
+  $("search").oninput = showList;
+  $("all").onchange = () => {
+    for (const symbol of matches()) {
+      if ($("all").checked) selection.add(symbol); else selection.delete(symbol);
+    }
+    showList();
+  };
+  root.querySelector("form").onsubmit = async event => {
+    event.preventDefault();
+    if (!selection.size) return;
+    const label = $("label").value.trim();
+    const changes = Object.fromEntries([...selection].map(symbol => [editMode + "/" + model.symbolKey(symbol),label]));
+    if (await save(changes)) dialog.close();
+    else $("selection").textContent = $("notice").textContent;
+  };
+
+  function scan() {
+    if (document.hidden) return;
+    const onHoldings = /^\/holdings(?:\/|$)/.test(location.pathname);
+    const source = onHoldings && model.source();
+    const anchor = source?.table?.closest(".holdings-table") || source?.table;
+    const emptyParent = onHoldings && document.querySelector(".holdings");
+    if (!anchor && (!emptyParent || !emptyParent.getClientRects().length)) {
+      if (dialog.open) dialog.close();
+      host.remove();
+      items = [];
+      signature = null;
+      return;
+    }
+    if (anchor && anchor.previousElementSibling !== host) anchor.before(host);
+    else if (!anchor && host.parentElement !== emptyParent) emptyParent.append(host);
+    host.toggleAttribute("data-dark", Boolean(host.closest('[data-theme="dark"], .theme-dark, .dark-theme, body.dark, html.dark')));
+    const next = source ? model.rows(source) : [];
+    const fingerprint = JSON.stringify(next);
+    if (signature !== fingerprint || next.some((item,index) => item.sourceRow !== items[index]?.sourceRow ||
+        item.symbolNode !== items[index]?.symbolNode)) {
+      signature = fingerprint;
+      items = next;
+      render();
+    }
+  }
+  async function start() {
+    try {
+      Object.assign(prefs, await chrome.storage.local.get(null));
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area !== "local") return;
+        for (const [key,{newValue}] of Object.entries(changes)) prefs[key] = newValue;
+        if (host.isConnected) render();
+      });
+    } catch {
+      notice("Chrome storage is unavailable. Refresh Kite to load your saved groups.");
+    }
+    scan();
+    timer = setInterval(scan,1000);
+  }
+  window.addEventListener("pagehide",() => clearInterval(timer));
+  window.addEventListener("pageshow",event => {
+    if (event.persisted) { scan(); timer = setInterval(scan,1000); }
+  });
+  document.addEventListener("visibilitychange",scan);
+  start();
+})();

@@ -1,0 +1,40 @@
+# Zerodha Holding Organiser
+
+A Chrome extension that adds a collapsible, sortable **Grouped holdings** panel above the Holdings table in Zerodha Kite. It follows Kite’s light or dark theme.
+
+## Install
+
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/dist/ZerodhaHoldingOrganiser-v1.2.1.zip) and extract it.
+2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
+3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
+4. Refresh [Kite](https://kite.zerodha.com/) and open **Holdings**.
+
+To update an existing installation, copy the files from the new `extension` folder into the folder Chrome already uses, click **Reload** on the extension card, then refresh Kite. Keeping the same installation folder preserves its settings.
+
+## Use
+
+- Switch between **Sectors** and **Custom groups**. Use **Edit sectors** to override a classification or **Manage groups** to assign selected holdings to a group.
+- Click a group header to expand or collapse it. Current value, total P&L, Day’s change and Day’s P&L remain visible when collapsed.
+- Click any data column to sort holdings in that group. Click it again to reverse the order. Each group remembers its sort. **Use default sort** returns that group to the toolbar setting.
+- **Chart**, **B**, and **S** open the holding’s native Kite chart, buy or sell flow when available. Order review and submission happen in Kite. For mutual funds, Kite can open the corresponding flow in Coin.
+- The panel follows the Holdings table’s filters and visible rows. If Kite displays **Show all holdings**, click it to include the remaining rows.
+
+Day’s change is weighted by previous-close value. **≈** indicates an estimate derived from Kite’s rounded day-change percentage. A dash indicates an unavailable or masked figure. [How Kite calculates Day’s P&L](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-holdings/articles/day-s-p-l-mentioned-in-the-holdings)
+
+## Sector data
+
+The public build uses a CC0 snapshot covering 5,000+ NSE and BSE listings, supplemented with a small set of ETFs, REITs and InvITs. The catalog matches trading symbols and supports exchange prefixes and common series suffixes. Unmatched symbols appear under **Unclassified**. Use **Edit sectors** to assign a classification locally. [CC0 company metadata](https://huggingface.co/datasets/kjhq/India-Stock-Symbols-and-Metadata) · [Nippon India ETF listings](https://etf.nipponindiaim.com/Home) · [REIT ticker reference](https://www.embassyofficeparks.com/wp-content/uploads/2026/07/india_reit_primer_august_2026.pdf#page=8)
+
+## Privacy
+
+The extension runs on `kite.zerodha.com` and reads the Holdings table rendered by Kite. It stores group assignments, sector overrides, sort order and collapse settings in the current Chrome profile. It sends no holdings data to an external service and requires no API key. Settings are shared across Kite accounts using the same Chrome profile.
+
+## Development
+
+Load the repository’s `extension` folder in Chrome as an unpacked extension. The runtime uses plain JavaScript and requires no build or dependencies. After editing, reload the extension and refresh Kite.
+
+Open a GitHub issue for bugs or suggestions. Browser and extension versions plus steps to reproduce are helpful. Redact account identifiers and holdings from screenshots and logs before posting.
+
+## License
+
+The extension code is released under the [MIT License](LICENSE). The upstream company metadata is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). This is an independent project and is unaffiliated with Zerodha.
