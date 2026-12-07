@@ -1,6 +1,10 @@
 # Zerodha Holding Organiser
 
-A Chrome extension that adds a collapsible, sortable **Grouped holdings** panel above the Holdings table in Zerodha Kite. It follows Kite’s light or dark theme.
+Zerodha Holding Organiser is a Chrome extension for the Holdings page on Zerodha Kite web. It adds a **Grouped holdings** panel above the regular holdings table so you can see how much of your portfolio is in a sector or strategy, which groups moved today, and which holdings contributed to that move.
+
+**Sectors** automatically groups recognised holdings by business sector, with separate categories for supported funds and trusts. **Custom groups** lets you organise the same portfolio around how you invest, with labels such as **Long-term**, **Swing trades**, or **Dividend holdings**. Switch between the two views whenever you like.
+
+Each group header shows its holding count, current value, total P&L, Day’s change (%), and Day’s P&L (₹). Expand a group to see its holdings, sort by a column, or open a chart or order ticket in Kite. Collapse it to keep the group totals visible while you review the rest of the portfolio. The panel follows Kite’s light and dark themes.
 
 ## Install
 
@@ -11,7 +15,11 @@ A Chrome extension that adds a collapsible, sortable **Grouped holdings** panel 
 
 To update an existing installation, copy the files from the new `extension` folder into the folder Chrome already uses, click **Reload** on the extension card, then refresh Kite. Keeping the same installation folder preserves its settings.
 
-## Use
+## Example
+
+Open **Sectors** to compare the current value and daily move of Financial Services and Information Technology. Expand Information Technology and click **Day chg.** to see which stocks moved the most in percentage terms. For a separate strategy view, switch to **Custom groups**, choose **Manage groups**, and assign selected holdings to **Long-term** or **Swing trades**.
+
+## Controls
 
 - Switch between **Sectors** and **Custom groups**. Use **Edit sectors** to override a classification or **Manage groups** to assign selected holdings to a group.
 - Click a group header to expand or collapse it. Current value, total P&L, Day’s change and Day’s P&L remain visible when collapsed.
@@ -19,7 +27,7 @@ To update an existing installation, copy the files from the new `extension` fold
 - **Chart**, **B**, and **S** open the holding’s native Kite chart, buy or sell flow when available. Order review and submission happen in Kite. For mutual funds, Kite can open the corresponding flow in Coin.
 - The panel follows the Holdings table’s filters and visible rows. If Kite displays **Show all holdings**, click it to include the remaining rows.
 
-Day’s change is weighted by previous-close value. **≈** indicates an estimate derived from Kite’s rounded day-change percentage. A dash indicates an unavailable or masked figure. [How Kite calculates Day’s P&L](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-holdings/articles/day-s-p-l-mentioned-in-the-holdings)
+**Total P&L** shows the gain or loss since purchase. **Day’s P&L** sums the rupee change since the previous close, while **Day’s change** expresses that move as a percentage of the group’s previous-close value. **≈** marks an estimate derived from Kite’s rounded day-change percentage. A dash indicates an unavailable or masked figure. [How Kite calculates Day’s P&L](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-holdings/articles/day-s-p-l-mentioned-in-the-holdings)
 
 ## Sector data
 
