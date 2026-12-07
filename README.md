@@ -7,7 +7,7 @@ Sector Based View
 <img width="1112" height="871" alt="Screenshot 2026-12-07 133349" src="https://github.com/user-attachments/assets/e7ecf174-791a-41e1-9b72-07595e9220bd" />
 
 
-Zerodha Holding Organiser is a Chrome extension for the Holdings page on Zerodha Kite web. It adds a **Grouped holdings** panel above the regular holdings table so you can see how much of your portfolio is in a sector or strategy, which groups moved today, and which holdings contributed to that move.
+Zerodha Holding Organiser is a Chrome extension for the Holdings page on Zerodha Kite web. Scroll to the bottom of Holdings to find the **Grouped holdings** panel. It shows how much of your portfolio is in a sector or strategy, which groups moved today, and which holdings contributed to that move.
 
 **Sectors** automatically groups recognised holdings by business sector, with separate categories for supported funds and trusts. **Custom groups** lets you organise the same portfolio around how you invest, with labels such as **Long-term**, **Swing trades**, or **Dividend holdings**. Switch between the two views whenever you like.
 
@@ -15,7 +15,7 @@ Each group header shows its holding count, current value, total P&L, Day’s cha
 
 ## Install
 
-1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.2.3.zip) and extract it.
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.2.4.zip) and extract it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
 4. Refresh [Kite](https://kite.zerodha.com/) and open **Holdings**.

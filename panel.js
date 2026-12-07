@@ -212,7 +212,7 @@
       }
       fragment.append(details);
     }
-    if (!items.length) fragment.append(el("p","No visible holding rows. Check Kite’s holdings list or filters below.","empty"));
+    if (!items.length) fragment.append(el("p","No visible holding rows. Check Kite’s holdings list or filters above.","empty"));
     groups.replaceChildren(fragment);
     for (const scroll of groups.querySelectorAll(".scroll")) {
       scroll.scrollLeft = offsets.get(scroll.closest("details").dataset.label) || 0;
@@ -346,8 +346,10 @@
     const onHoldings = /^\/holdings(?:\/|$)/.test(location.pathname);
     const source = onHoldings && model.source();
     const anchor = source?.table?.closest(".holdings-table") || source?.table;
-    const emptyParent = onHoldings && document.querySelector(".holdings");
-    if (!anchor && (!emptyParent || !emptyParent.getClientRects().length)) {
+    const container = anchor
+      ? anchor.closest(".holdings") || anchor.closest("main") || anchor.parentElement
+      : onHoldings && document.querySelector(".holdings");
+    if (!container || (!anchor && !container.getClientRects().length)) {
       if (dialog.open) dialog.close();
       if (renameDialog.open) renameDialog.close();
       host.remove();
@@ -355,8 +357,11 @@
       signature = null;
       return;
     }
-    if (anchor && anchor.previousElementSibling !== host) anchor.before(host);
-    else if (!anchor && host.parentElement !== emptyParent) emptyParent.append(host);
+    if (container.lastElementChild !== host) {
+      // Preserve focus and open dialogs when Kite inserts content after the panel.
+      if (host.isConnected && container.moveBefore) container.moveBefore(host, null);
+      else container.append(host);
+    }
     host.toggleAttribute("data-dark", Boolean(host.closest('[data-theme="dark"], .theme-dark, .dark-theme, body.dark, html.dark')));
     const next = source ? model.rows(source) : [];
     const fingerprint = JSON.stringify(next);
