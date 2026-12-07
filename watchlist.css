@@ -1,4 +1,5 @@
-.marketwatch .kho-watch-tools {display:inline-flex;align-items:center;gap:2px;margin-inline-start:4px}
+.marketwatch .item-wrapper:has(> .kho-watch-tools) > .item {position:relative}
+.marketwatch .item-wrapper > .kho-watch-tools {display:flex;width:fit-content;align-items:center;gap:4px;margin-inline-start:8px;padding-block-end:2px}
 .marketwatch .kho-watch-tools button {font:inherit;font-size:13px;line-height:1.2;border:0;background:transparent;color:inherit;cursor:pointer;padding:2px}
 .marketwatch .kho-watch-tools button[aria-pressed=true],.marketwatch .kho-watch-tools .kho-due,.marketwatch .kho-watch-count {color:var(--color-text-5,#d27020)}
 .marketwatch .kho-watch-tools .kho-marked {color:var(--color-text-4,#387ed1)}

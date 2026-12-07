@@ -75,9 +75,9 @@
   done.onclick = () => { date.value = ""; root.querySelector("form").requestSubmit(); };
   for (const type of ["keydown","keyup","keypress"]) dialog.addEventListener(type,e=>e.stopPropagation());
 
-  function attach(row, anchor, key, symbol) {
+  function attach(row, key, symbol) {
     const old = controls.get(row);
-    if (old?.key === key && old.bar.parentNode === anchor) return old;
+    if (old?.key === key && old.bar.parentNode === row) return old;
     old?.bar.remove();
     const bar = document.createElement("span");
     bar.className = "kho-watch-tools";
@@ -94,7 +94,8 @@
     };
     edit.onclick = () => openNote(key,symbol);
     bar.append(star,edit);
-    anchor.append(bar);
+    // Kite overlays its native actions on .item. Keep notes in their own line below it.
+    row.append(bar);
     const result = {key,bar,star,edit};
     controls.set(row,result);
     return result;
@@ -117,7 +118,7 @@
           const symbol = anchor?.querySelector(".symbol .name")?.textContent.trim();
           if (!symbol) continue;
           const key = groupKey + encodeURIComponent(row.dataset.id);
-          const {star,edit} = attach(row,anchor,key,symbol);
+          const {star,edit} = attach(row,key,symbol);
           const record = saved.get(key);
           const starred = saved.has(key+"/star");
           const status = record?.date === day ? "Due today" : record?.date && record.date < day ? "Overdue" : "";
