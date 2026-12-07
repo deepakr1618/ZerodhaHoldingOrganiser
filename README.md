@@ -15,7 +15,7 @@ Each group header shows its holding count, current value, total P&L, Day’s cha
 
 ## Install
 
-1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.3.2.zip) and extract it.
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.3.3.zip) and extract it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
 4. Refresh [Kite](https://kite.zerodha.com/) and open **Holdings**.
@@ -27,14 +27,6 @@ To update an existing installation, copy the files from the new `extension` fold
 Open **Sectors** to compare the current value and daily move of Financial Services and Information Technology. Expand Information Technology and click **Day chg.** to see which stocks moved the most in percentage terms. For a separate strategy view, switch to **Custom groups**, choose **Manage groups**, and assign selected holdings to **Long-term** or **Swing trades**.
 
 ## Controls
-
-### Kite watchlists
-
-In a watchlist group, click ☆ to bookmark a stock or ✎ to add a note and an optional reminder date. On that date, the star pulses and the row shows **Due today**. A group header shows the number of due and overdue reminders even when collapsed. After the date, the row shows **Overdue** until you change the date or choose **Mark done**. Completing a reminder keeps its note. Reduced-motion users see a steady indicator.
-
-Reminders use your computer’s local date and appear when Kite is open. Stars and notes stay in this Chrome profile and are saved separately for each watchlist name, group and item. Renaming a watchlist changes the name used to look up its notes.
-
-### Holdings
 
 - Switch between **Sectors** and **Custom groups**. Use **Edit sectors** to override a classification or **Manage groups** to assign selected holdings to a group.
 - In **Custom groups**, click **Rename group**, select an existing group, enter its new name, and click **Save name**. This updates all of the group’s assignments, including holdings hidden by a filter, and preserves its sort and collapse settings.
