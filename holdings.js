@@ -51,6 +51,9 @@ const holdingsModel = (() => {
             Object.defineProperties(row, {sourceRow:{value:tr}, symbolNode:{value:instrument || cell}});
           } else {
             row[key] = clean(cell);
+            // Kite renders zero market value as N/A. Use the whole quantity cell:
+            // a zero settled quantity can still have T1, pledged or MTF shares.
+            if (key === "value" && row.value === "N/A" && number(row.qty) === 0) row.value = "0.00";
             if (key === "day") Object.assign(row, dailyMove(cell, row));
             if (key === "qty") {
               const main = Array.from(cell?.childNodes || []).filter(node => node.nodeType === Node.TEXT_NODE)
@@ -73,13 +76,14 @@ const holdingsModel = (() => {
   function dailyMove(cell, row) {
     const value = number(row.value);
     const unavailable = {dayPnl:null, estimated:false};
-    if (value === null || !cell) return unavailable;
+    if (value === null) return unavailable;
     // Kite's day-change tooltip contains the holding's rupee move followed by its percentage.
-    const tip = cell.querySelector("[data-tooltip-content], [data-balloon], [title]") || cell;
-    const tooltip = tip.getAttribute("data-tooltip-content") || tip.getAttribute("data-balloon") || tip.title || "";
+    const tip = cell?.querySelector("[data-tooltip-content], [data-balloon], [title]") || cell;
+    const tooltip = tip?.getAttribute("data-tooltip-content") || tip?.getAttribute("data-balloon") || tip?.title || "";
     const parts = tooltip.match(/^(.+?)\s*\([+-−]?[\d,.]+\s*%\)\s*$/);
     const reported = parts && number(parts[1]);
     if (reported != null) return {dayPnl:reported, estimated:false};
+    if (value === 0 && number(row.qty) === 0) return {dayPnl:0, estimated:false};
     const rate = row.day.includes("%") ? number(row.day) : null;
     if (rate === null || rate <= -100) return unavailable;
     return {dayPnl:value * rate / (100 + rate), estimated:true};

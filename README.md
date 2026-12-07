@@ -15,7 +15,7 @@ Each group header shows its holding count, current value, total P&L, Day’s cha
 
 ## Install
 
-1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.2.4.zip) and extract it.
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.2.5.zip) and extract it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
 4. Refresh [Kite](https://kite.zerodha.com/) and open **Holdings**.
@@ -36,6 +36,8 @@ Open **Sectors** to compare the current value and daily move of Financial Servic
 - The panel follows the Holdings table’s filters and visible rows. If Kite displays **Show all holdings**, click it to include the remaining rows.
 
 **Total P&L** shows the gain or loss since purchase. **Day’s P&L** sums the rupee change since the previous close, while **Day’s change** expresses that move as a percentage of the group’s previous-close value. **≈** marks an estimate derived from Kite’s rounded day-change percentage. A dash indicates an unavailable or masked figure. [How Kite calculates Day’s P&L](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-holdings/articles/day-s-p-l-mentioned-in-the-holdings)
+
+Fully sold holdings with zero shares contribute ₹0 to current value. The group uses Kite’s reported daily P&L when available and counts ₹0 for a fully sold row with no reported daily P&L. A group with no previous-close value shows a dash for Day’s change because its percentage is undefined.
 
 ## Sector data
 
