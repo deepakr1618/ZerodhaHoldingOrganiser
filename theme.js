@@ -46,6 +46,8 @@ details[open] .chev {transform:rotate(45deg)}
 .count::before {content:"("}.count::after {content:")"}
 .metric {text-align:right;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .metric small {display:block;font-size:10px;font-weight:500}
+details:not([open]) > summary {padding-block:3px;row-gap:2px;line-height:1.2}
+details:not([open]) .group-metrics {row-gap:3px}
 .scroll {overflow-x:auto} table {width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
 th,td {padding:7px 10px;text-align:right;border-top:1px solid var(--line)}
 th {font-size:11px;font-weight:550;color:var(--muted);background:var(--wash)}
