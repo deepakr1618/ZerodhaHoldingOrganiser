@@ -25,7 +25,7 @@
           <option value="day">Day change %</option></select></label><button id="direction"></button></div></div>
       <p class="notice" id="notice" role="status" hidden></p>
       <div class="bulk"><button class="link" id="bulk"></button></div>
-      <div id="groups"></div></section>
+      <div id="groups"></div><div id="ungroup-drop" hidden>Move to Ungrouped</div></section>
     <dialog aria-labelledby="edit-title"><div class="edit-head"><h3 id="edit-title"></h3><button id="close">Close</button></div>
       <div class="edit-tools"><input type="search" id="search" aria-label="Find holdings" placeholder="Find holdings">
       <label><input type="checkbox" id="all"> Select all matches</label></div>
@@ -57,6 +57,7 @@
   let items = [], currentGroups = [], signature = null, timer, editorSymbols = [];
   const selection = new Set();
   let editMode;
+  let dragging = null;
   let editorSectors = new Map();
   const mode = () => prefs.mode === "custom" ? "custom" : "sector";
   const fallback = m => m === "sector" ? "Unclassified" : "Ungrouped";
@@ -127,7 +128,20 @@
         const cell = row.insertCell();
         cell.textContent = item[key] || "—";
         if (["pnl","net","day"].includes(key)) cell.className = tone(model.number(item[key]));
-        if (key === "symbol") row.insertCell().append(actionButtons(item));
+        if (key === "symbol") {
+          if (mode() === "custom") {
+            cell.draggable = true;
+            cell.title = "Drag to another custom group";
+            cell.ondragstart = event => {
+              dragging = {symbol:item.symbol, from:group.label};
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("application/x-kite-holding", "move");
+              $("ungroup-drop").hidden = currentGroups.some(g => !g.label);
+            };
+            cell.ondragend = finishDrag;
+          }
+          row.insertCell().append(actionButtons(item));
+        }
       }
     }
     wrap.append(table);
@@ -162,6 +176,7 @@
     return box;
   }
   function render() {
+    if (dragging) return; // Keep the source cell mounted as Kite refreshes prices.
     const m = mode(), key = sort();
     currentGroups = model.groups(items,m,key,direction(),prefs);
     const groups = $("groups");
@@ -192,6 +207,25 @@
       details.open = !prefs[foldKey(group.label)];
       const name = el("span",undefined,"name");
       name.append(el("span",group.label || fallback(m)),el("span",group.members.length,"count"));
+      if (m === "custom") {
+        enableDrop(details,group.label);
+        if (group.label) {
+          const actions = el("span",undefined,"group-actions");
+          for (const action of ["Rename","Delete"]) {
+            const button = el("button",action);
+            button.dataset.groupAction = action;
+            button.setAttribute("aria-label",action + " " + group.label);
+            button.onclick = event => {
+              event.preventDefault();
+              event.stopPropagation();
+              if (action === "Rename") openRename(group.label);
+              else deleteGroup(group.label);
+            };
+            actions.append(button);
+          }
+          name.append(actions);
+        }
+      }
       const metrics = el("span",undefined,"group-metrics");
       metrics.append(metric("Current value",amount(group.value)),
         metric("Total P&L",amount(group.pnl),tone(group.pnl)),
@@ -206,6 +240,7 @@
       });
       if (focused === group.label) {
         restoreFocus = Array.from(details.querySelectorAll("button")).find(button =>
+          (previous.dataset.groupAction && button.dataset.groupAction === previous.dataset.groupAction) ||
           (previous.dataset.column && button.dataset.column === previous.dataset.column) ||
           (previous.dataset.action && button.dataset.action === previous.dataset.action &&
             button.dataset.symbol === previous.dataset.symbol)) || summary;
@@ -297,15 +332,53 @@
     $("rename-error").textContent = message;
     $("rename-error").hidden = !message;
   }
-  $("rename").onclick = () => {
+  $("rename").onclick = () => openRename();
+  function openRename(label) {
     const names = [...new Set(assignments("custom").map(([,name]) => name))].sort(model.collator.compare);
     if (!names.length) return;
     $("rename-from").replaceChildren(...names.map(name => new Option(name,name)));
+    if (label) $("rename-from").value = label;
     $("rename-to").value = $("rename-from").value;
     renameError();
     renameDialog.showModal();
-    $("rename-from").focus();
-  };
+    if (label) $("rename-to").select();
+    else $("rename-from").focus();
+  }
+  function deleteGroup(label) {
+    if (!window.confirm('Delete “' + label + '” and move all its holdings to Ungrouped?')) return;
+    const changes = Object.fromEntries(assignments("custom").filter(([,name]) => name === label).map(([key]) => [key,""]));
+    changes[foldKey(label,"custom")] = null;
+    changes[model.sortKey("custom",label)] = null;
+    save(changes);
+  }
+  function finishDrag() {
+    if (!dragging) return;
+    dragging = null;
+    $("ungroup-drop").hidden = true;
+    $("ungroup-drop").classList.remove("drop-active");
+    render();
+  }
+  function enableDrop(target,label) {
+    target.ondragover = event => {
+      if (!dragging || dragging.from === label) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      target.classList.add("drop-active");
+    };
+    target.ondragleave = event => {
+      if (!target.contains(event.relatedTarget)) target.classList.remove("drop-active");
+    };
+    target.ondrop = event => {
+      if (!dragging || dragging.from === label) return;
+      event.preventDefault();
+      const key = "custom/" + model.symbolKey(dragging.symbol);
+      const from = dragging.from;
+      finishDrag();
+      if (mode() === "custom" && (prefs[key] || "") === from &&
+          (!label || assignments("custom").some(([,name]) => name === label))) save({[key]:label});
+    };
+  }
+  enableDrop($("ungroup-drop"),"");
   $("rename-close").onclick = () => renameDialog.close();
   $("rename-from").onchange = () => {
     $("rename-to").value = $("rename-from").value;
@@ -350,6 +423,8 @@
       ? anchor.closest(".holdings") || anchor.closest("main") || anchor.parentElement
       : onHoldings && document.querySelector(".holdings");
     if (!container || (!anchor && !container.getClientRects().length)) {
+      dragging = null;
+      $("ungroup-drop").hidden = true;
       if (dialog.open) dialog.close();
       if (renameDialog.open) renameDialog.close();
       host.remove();

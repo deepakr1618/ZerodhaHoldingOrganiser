@@ -42,6 +42,14 @@ summary::-webkit-details-marker {display:none}
 .chev {width:7px;height:7px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
 details[open] .chev {transform:rotate(45deg)}
 .name {display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:500;overflow-wrap:anywhere}
+.name:has(.group-actions) {flex-wrap:nowrap}
+.name:has(.group-actions) > :first-child {min-width:0}
+.group-actions {display:inline-flex;gap:4px;flex:none}
+.group-actions button {font-size:11px;font-weight:400;min-height:22px;padding:1px 5px}
+td[draggable=true] {cursor:grab}
+td[draggable=true]::before {content:"⠿" / "";margin-inline-end:5px;color:var(--muted)}
+#ungroup-drop {padding:8px 18px;border:1px dashed var(--muted)}
+.drop-active > summary,#ungroup-drop.drop-active {background:var(--wash);outline:2px solid var(--active);outline-offset:-2px}
 .count {font-size:12px;color:var(--muted);font-weight:400}
 .count::before {content:"("}.count::after {content:")"}
 .metric {text-align:right;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
