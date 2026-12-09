@@ -16,9 +16,9 @@ button.kho-note-toggle::before {content:"›";font-size:18px;line-height:1}
 button.kho-note-toggle[aria-expanded=true]::before {transform:rotate(90deg)}
 button.kho-note-toggle.kho-has-note {color:var(--color-text-4,#387ed1)}
 tr.kho-note-detail > td {padding:0!important;white-space:normal}
-tr.kho-near-price > td {background-color:rgba(222,153,32,.16)!important}
-tr.kho-near-price > td:first-child {box-shadow:inset 3px 0 #d99827}
+tr.kho-holding-alert > td {background-color:rgba(222,153,32,.16)!important}
+tr.kho-holding-alert > td:first-child {box-shadow:inset 3px 0 #d99827}
 @media (prefers-reduced-motion:no-preference) {
-  tr.kho-near-price > td {animation:kho-price-pulse 1.6s ease-in-out infinite alternate}
+  tr.kho-holding-alert > td {animation:kho-price-pulse 1.6s ease-in-out infinite alternate}
   @keyframes kho-price-pulse {from {box-shadow:inset 0 0 0 100vmax transparent} to {box-shadow:inset 0 0 0 100vmax rgba(222,153,32,.20)}}
 }
