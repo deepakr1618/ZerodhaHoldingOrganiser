@@ -460,6 +460,7 @@
       nativeView = null;
     }
     const next = source ? model.rows(source) : [];
+    holdingNotes.sync(active ? [] : next,prefs);
     if (location.pathname === "/holdings/equity" && next.length &&
         !anchor?.querySelector("input")?.value && !source.table.querySelector("tbody tr[hidden]") &&
         !Array.from(source.table.tBodies).some(body=>Array.from(body.rows).some(row=>!row.getClientRects().length))) {

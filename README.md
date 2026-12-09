@@ -15,7 +15,7 @@ Each group header shows its holding count, current value, total P&L, Day’s cha
 
 ## Install
 
-1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.5.1.zip) and extract it.
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.6.0.zip) and extract it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
 4. Refresh [Kite](https://kite.zerodha.com/) and open **Grouped holdings** from the navigation bar.
@@ -33,6 +33,12 @@ Open **Sectors** to compare the current value and daily move of Financial Servic
 **Sector trends** overlays each sector’s daily percentage change on a shared scale. Use the legend to choose sectors and hover over a point for its date and value. Dotted segments connect observations separated by unrecorded dates. These are the moves in your own holdings as classified on each date.
 
 History builds locally while an unfiltered Equity Holdings or Grouped holdings tab is visible. The extension samples at most once per minute and keeps the latest observed daily move per sector for up to 90 calendar days, using India time and the account ID displayed by Kite. A single date appears as points. Earlier dates and official closing prices are not backfilled.
+
+## Holding notes and price levels
+
+On Kite’s regular **Holdings** page, expand the chevron beside an instrument to read or edit its note. Enter an optional price level in rupees and choose the percentage range on either side (default ±1%). Click **Save**. Clear the level and save to turn off the alert, or clear both fields and save to remove the entry.
+
+While this table is open, a holding row pulses when its displayed LTP is within the saved range, including either boundary. For a ₹100 level at 1%, prices from ₹99 through ₹101 qualify. The highlight clears when the price leaves that range or becomes unavailable. Reduced-motion users see a steady highlight. Notes start collapsed and are saved locally by Kite account and instrument.
 
 ## Controls
 
