@@ -55,7 +55,7 @@ const holdingsCharts = (() => {
     const known = groups.filter(g=>Number.isFinite(g[field])).sort((a,b)=>b[field]-a[field]);
     if (!known.length) { box.append(element("p","No values available for this view.")); return; }
     const total = known.reduce((n,g)=>n+g[field],0);
-    const max = Math.max(1,...known.map(g=>Math.abs(g[field])));
+    const max = Math.max(...known.map(g=>Math.abs(g[field]))) || 1;
     for (const g of known) {
       const row=element("div"), track=element("div"), fill=element("i");
       row.className="chart-row"; track.className=allocation?"chart-track":"chart-track signed";
@@ -64,8 +64,9 @@ const holdingsCharts = (() => {
       fill.style.left=(allocation?0:g[field]<0?50-width:50)+"%";
       fill.style.background=allocation?"var(--active)":g[field]<0?"var(--negative)":"var(--positive)";
       track.append(fill);
-      const value=allocation && total>0 ? pct(100*g.value/total)+" · "+money.format(g.value) : money.format(g[field]);
-      row.append(element("span",g.label || g.fallback),track,element("span",(field==="dayPnl" && g.estimated?"≈ ":"")+value));
+      let value=field==="dayPercent" ? pct(g.dayPercent) : money.format(g[field]);
+      if (allocation && total>0) value=pct(100*g.value/total)+" · "+value;
+      row.append(element("span",g.label || g.fallback),track,element("span",(!allocation && g.estimated?"≈ ":"")+value));
       box.append(row);
     }
     if (known.length<groups.length) box.append(element("small","Groups with unavailable values are excluded."));

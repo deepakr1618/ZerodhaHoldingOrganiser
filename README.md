@@ -15,7 +15,7 @@ Each group header shows its holding count, current value, total P&L, Day’s cha
 
 ## Install
 
-1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.5.0.zip) and extract it.
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.5.1.zip) and extract it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
 4. Refresh [Kite](https://kite.zerodha.com/) and open **Grouped holdings** from the navigation bar.
@@ -28,7 +28,7 @@ Open **Sectors** to compare the current value and daily move of Financial Servic
 
 ## Portfolio charts
 
-**Allocation** shows the value and percentage weight of each visible sector or custom group. **Day’s P&L** shows gains and losses in rupees on opposite sides of zero. Groups with missing values are excluded from the chart and its allocation denominator.
+**Allocation** shows the value and percentage weight of each visible sector or custom group. **Day’s P&L** shows gains and losses in rupees on opposite sides of zero. **Day’s P&L (%)** ranks sectors or custom groups by daily P&L divided by the group’s previous-close value. Groups with missing values are excluded from the chart and its allocation denominator.
 
 **Sector trends** overlays each sector’s daily percentage change on a shared scale. Use the legend to choose sectors and hover over a point for its date and value. Dotted segments connect observations separated by unrecorded dates. These are the moves in your own holdings as classified on each date.
 

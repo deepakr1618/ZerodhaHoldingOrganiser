@@ -25,7 +25,8 @@
           <option value="day">Day change %</option></select></label><button id="direction"></button></div></div>
       <p class="notice" id="notice" role="status" hidden></p>
       <div class="charts"><label class="field">Chart <select id="chart-type">
-        <option value="value">Allocation</option><option value="dayPnl">Day’s P&amp;L</option>
+        <option value="value">Allocation</option><option value="dayPnl">Day’s P&amp;L (₹)</option>
+        <option value="dayPercent">Day’s P&amp;L (%)</option>
         <option value="trend">Sector trends</option></select></label><div id="chart-body"></div></div>
       <div class="bulk"><button class="link" id="bulk"></button></div>
       <div id="groups"></div><div id="ungroup-drop" hidden>Move to Ungrouped</div></section>
