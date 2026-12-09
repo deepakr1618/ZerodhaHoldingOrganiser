@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Holdings Groups for Kite",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Organise visible Kite holdings by sector or personal group, sort them, and expand or collapse each group.",
   "permissions": ["storage"],
   "content_scripts": [{
     "matches": ["https://kite.zerodha.com/*"],
-    "js": ["sectors.js", "holdings.js", "theme.js", "actions.js", "panel.js"],
+    "js": ["sectors.js", "holdings.js", "theme.js", "actions.js", "charts.js", "panel.js"],
+    "css": ["navigation.css"],
     "run_at": "document_idle"
   }]
 }

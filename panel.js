@@ -24,6 +24,9 @@
           <option value="pnl">P&amp;L</option><option value="net">Net change %</option>
           <option value="day">Day change %</option></select></label><button id="direction"></button></div></div>
       <p class="notice" id="notice" role="status" hidden></p>
+      <div class="charts"><label class="field">Chart <select id="chart-type">
+        <option value="value">Allocation</option><option value="dayPnl">Day’s P&amp;L</option>
+        <option value="trend">Sector trends</option></select></label><div id="chart-body"></div></div>
       <div class="bulk"><button class="link" id="bulk"></button></div>
       <div id="groups"></div><div id="ungroup-drop" hidden>Move to Ungrouped</div></section>
     <dialog aria-labelledby="edit-title"><div class="edit-head"><h3 id="edit-title"></h3><button id="close">Close</button></div>
@@ -56,6 +59,10 @@
   }
   let items = [], currentGroups = [], signature = null, timer, editorSymbols = [];
   const selection = new Set();
+  $("chart-type").onchange = drawChart;
+  function drawChart() {
+    holdingsCharts.render($("chart-body"),$("chart-type").value,currentGroups,prefs,fallback(mode()));
+  }
   let editMode;
   let dragging = null;
   let editorSectors = new Map();
@@ -179,6 +186,7 @@
     if (dragging) return; // Keep the source cell mounted as Kite refreshes prices.
     const m = mode(), key = sort();
     currentGroups = model.groups(items,m,key,direction(),prefs);
+    drawChart();
     const groups = $("groups");
     const previous = root.activeElement;
     const focused = previous?.closest("details")?.dataset.label;
@@ -414,15 +422,51 @@
     else renameError($("notice").textContent);
   };
 
+  const groupedHash = "#grouped-holdings";
+  let nativeView = null;
+  function navigation(active) {
+    const nav = document.querySelector(".app-nav, nav[aria-label=Main]");
+    const holdingsLink = nav?.querySelector('a[href^="/holdings"]:not(.kho-nav)') ||
+      Array.from(nav?.querySelectorAll("a") || []).find(a=>a.textContent.trim() === "Holdings");
+    const sibling = holdingsLink?.closest("li") || holdingsLink;
+    const parent = sibling?.parentElement || document.querySelector(".header .current-nav")?.parentElement;
+    if (!parent) return;
+    let link = parent.querySelector("a.kho-nav");
+    if (!link) {
+      link = el("a","Grouped holdings","kho-nav");
+      link.href = "/holdings/equity" + groupedHash;
+      const entry = sibling?.matches("li") ? el("li") : link;
+      if (entry !== link) entry.append(link);
+      if (sibling) sibling.after(entry);
+      else parent.append(entry);
+    }
+    if (active) link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  }
   function scan() {
     if (document.hidden) return;
     const onHoldings = /^\/holdings(?:\/|$)/.test(location.pathname);
+    const active = onHoldings && location.hash === groupedHash;
+    navigation(active);
     const source = onHoldings && model.source();
     const anchor = source?.table?.closest(".holdings-table") || source?.table;
     const container = anchor
       ? anchor.closest(".holdings") || anchor.closest("main") || anchor.parentElement
       : onHoldings && document.querySelector(".holdings");
-    if (!container || (!anchor && !container.getClientRects().length)) {
+    if (nativeView && (!active || nativeView !== container)) {
+      nativeView.classList.remove("kho-source");
+      nativeView.inert = false;
+      nativeView = null;
+    }
+    const next = source ? model.rows(source) : [];
+    if (location.pathname === "/holdings/equity" && next.length &&
+        !anchor?.querySelector("input")?.value && !source.table.querySelector("tbody tr[hidden]") &&
+        !Array.from(source.table.tBodies).some(body=>Array.from(body.rows).some(row=>!row.getClientRects().length))) {
+      if (!Array.from(anchor.querySelectorAll("a")).some(a=>a.textContent.trim().startsWith("Show all holdings"))) {
+        holdingsCharts.capture(next,prefs);
+      }
+    }
+    if (!active || !container || (!anchor && !container.getClientRects().length)) {
       dragging = null;
       $("ungroup-drop").hidden = true;
       if (dialog.open) dialog.close();
@@ -432,13 +476,17 @@
       signature = null;
       return;
     }
-    if (container.lastElementChild !== host) {
-      // Preserve focus and open dialogs when Kite inserts content after the panel.
-      if (host.isConnected && container.moveBefore) container.moveBefore(host, null);
-      else container.append(host);
+    if (!container.matches("main,body") && container.previousElementSibling !== host) {
+      container.before(host);
+    } else if (!host.isConnected) {
+      container.prepend(host);
+    }
+    if (!container.contains(host) && !nativeView) {
+      nativeView = container;
+      nativeView.classList.add("kho-source");
+      nativeView.inert = true;
     }
     host.toggleAttribute("data-dark", Boolean(host.closest('[data-theme="dark"], .theme-dark, .dark-theme, body.dark, html.dark')));
-    const next = source ? model.rows(source) : [];
     const fingerprint = JSON.stringify(next);
     if (signature !== fingerprint || next.some((item,index) => item.sourceRow !== items[index]?.sourceRow ||
         item.symbolNode !== items[index]?.symbolNode)) {
@@ -466,5 +514,7 @@
     if (event.persisted) { scan(); timer = setInterval(scan,1000); }
   });
   document.addEventListener("visibilitychange",scan);
+  window.addEventListener("hashchange",scan);
+  window.addEventListener("popstate",scan);
   start();
 })();

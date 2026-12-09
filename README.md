@@ -7,7 +7,7 @@ Sector Based View
 <img width="1112" height="871" alt="Screenshot 2026-12-07 133349" src="https://github.com/user-attachments/assets/e7ecf174-791a-41e1-9b72-07595e9220bd" />
 
 
-Zerodha Holding Organiser is a Chrome extension for the Holdings page on Zerodha Kite web. Scroll to the bottom of Holdings to find the **Grouped holdings** panel. It shows how much of your portfolio is in a sector or strategy, which groups moved today, and which holdings contributed to that move.
+Zerodha Holding Organiser is a Chrome extension for the Holdings page on Zerodha Kite web. Open **Grouped holdings** beside **Holdings** in Kite’s navigation bar. It shows how much of your portfolio is in a sector or strategy, which groups moved today, and which holdings contributed to that move.
 
 **Sectors** automatically groups recognised holdings by business sector, with separate categories for supported funds and trusts. **Custom groups** lets you organise the same portfolio around how you invest, with labels such as **Long-term**, **Swing trades**, or **Dividend holdings**. Switch between the two views whenever you like.
 
@@ -15,16 +15,24 @@ Each group header shows its holding count, current value, total P&L, Day’s cha
 
 ## Install
 
-1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.4.0.zip) and extract it.
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.5.0.zip) and extract it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
-4. Refresh [Kite](https://kite.zerodha.com/) and open **Holdings**.
+4. Refresh [Kite](https://kite.zerodha.com/) and open **Grouped holdings** from the navigation bar.
 
 To update an existing installation, copy the files from the new `extension` folder into the folder Chrome already uses, click **Reload** on the extension card, then refresh Kite. Keeping the same installation folder preserves its settings.
 
 ## Example
 
 Open **Sectors** to compare the current value and daily move of Financial Services and Information Technology. Expand Information Technology and click **Day chg.** to see which stocks moved the most in percentage terms. For a separate strategy view, switch to **Custom groups**, choose **Manage groups**, and assign selected holdings to **Long-term** or **Swing trades**.
+
+## Portfolio charts
+
+**Allocation** shows the value and percentage weight of each visible sector or custom group. **Day’s P&L** shows gains and losses in rupees on opposite sides of zero. Groups with missing values are excluded from the chart and its allocation denominator.
+
+**Sector trends** overlays each sector’s daily percentage change on a shared scale. Use the legend to choose sectors and hover over a point for its date and value. Dotted segments connect observations separated by unrecorded dates. These are the moves in your own holdings as classified on each date.
+
+History builds locally while an unfiltered Equity Holdings or Grouped holdings tab is visible. The extension samples at most once per minute and keeps the latest observed daily move per sector for up to 90 calendar days, using India time and the account ID displayed by Kite. A single date appears as points. Earlier dates and official closing prices are not backfilled.
 
 ## Controls
 
@@ -48,7 +56,7 @@ The public build uses a CC0 snapshot covering 5,000+ NSE and BSE listings, suppl
 
 ## Privacy
 
-The extension runs on `kite.zerodha.com` and reads the Holdings table rendered by Kite. It stores group assignments, sector overrides, sort order and collapse settings in the current Chrome profile. It sends no holdings data to an external service and requires no API key. Settings are shared across Kite accounts using the same Chrome profile.
+The extension runs on `kite.zerodha.com` and reads the Holdings table rendered by Kite. It stores group assignments, sector overrides, sort order and collapse settings in the current Chrome profile. It sends no holdings data to an external service and requires no API key. Group settings are shared across Kite accounts using the same Chrome profile. Historical sector percentages are stored separately for each visible Kite account ID in that profile.
 
 ## Development
 

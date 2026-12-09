@@ -1,0 +1,10 @@
+/* Keep the native table measurable for quotes and row actions in the grouped view. */
+.kho-source {
+  position:absolute!important;
+  max-width:100%!important;
+  height:1px!important;
+  overflow:hidden!important;
+  clip-path:inset(50%)!important;
+  pointer-events:none!important;
+}
+a.kho-nav[aria-current=page] {color:var(--color-text-5,#ff5722)!important}

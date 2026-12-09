@@ -57,6 +57,16 @@ td[draggable=true]::before {content:"⠿" / "";margin-inline-end:5px;color:var(-
 details:not([open]) > summary {padding-block:3px;row-gap:2px;line-height:1.2}
 details:not([open]) .group-metrics {row-gap:3px}
 .scroll {overflow-x:auto} table {width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.charts {margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:3px}
+#chart-body {margin-top:8px;max-height:330px;overflow:auto}
+.chart-row {display:grid;grid-template-columns:minmax(75px,1fr) minmax(30px,2fr) auto;gap:10px;align-items:center;font-size:12px;padding:3px 0}
+.chart-row span:last-child {text-align:right;font-variant-numeric:tabular-nums}
+.chart-track {position:relative;height:8px;background:var(--wash)}
+.chart-track i {position:absolute;height:100%}
+.chart-track.signed::before {content:"";position:absolute;left:50%;height:100%;border-left:1px solid var(--muted)}
+.chart-legend {display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:8px 0}
+.chart-legend label {display:inline-flex;align-items:center;gap:3px}
+#chart-body svg {width:100%;max-height:220px} #chart-body svg text {fill:var(--muted);font-size:11px}
 th,td {padding:7px 10px;text-align:right;border-top:1px solid var(--line)}
 th {font-size:11px;font-weight:550;color:var(--muted);background:var(--wash)}
 .column-sort {width:100%;min-height:24px;padding:2px 0;text-align:inherit;font:inherit;color:inherit;border:0;background:transparent}
