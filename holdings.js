@@ -116,6 +116,42 @@ const holdingsModel = (() => {
   }
   const sortKey = (mode, label) => "rowSort/" + mode + "/" + label;
   const numericValue = (row, key) => key === "qty" ? row.quantity : number(row[key]);
+  function totals(members) {
+    const value = sum(members,"value");
+    const dayPnl = members.some(item => item.dayPnl == null) ? null :
+      members.reduce((total,item) => total + item.dayPnl,0);
+    const previous = value !== null && dayPnl !== null ? value - dayPnl : null;
+    const dayPercent = previous > 0 ? 100 * dayPnl / previous : null;
+    return {value, pnl:sum(members,"pnl"), dayPnl, dayPercent, estimated:members.some(item => item.estimated)};
+  }
+  function overview(items) {
+    const positions = new Map();
+    let missing = 0;
+    for (const row of items) {
+      const value = number(row.value);
+      if (value === null) missing++;
+      if (!(value > 0)) continue;
+      const key = symbolKey(row.symbol);
+      const position = positions.get(key) || {symbol:row.symbol,value:0,move:0};
+      position.value += value;
+      position.move = position.move === null || row.dayPnl == null ? null : position.move + row.dayPnl;
+      positions.set(key,position);
+    }
+    const ranked = [...positions.values()].sort((a,b)=>b.value-a.value || collator.compare(a.symbol,b.symbol));
+    const capital = ranked.reduce((n,p)=>n+p.value,0);
+    let squares = 0, up = 0, down = 0, flat = 0;
+    for (const p of ranked) {
+      p.weight = p.value / capital;
+      squares += p.weight ** 2;
+      if (p.move > 0) up++;
+      else if (p.move < 0) down++;
+      else if (p.move === 0) flat++;
+    }
+    const top = ranked.slice(0,5);
+    return {...totals(items), invested:sum(items,"invested"), missing, up, down, flat,
+      count:ranked.length, effective:squares ? 1/squares : null, top,
+      share:top.reduce((n,p)=>n+p.weight,0)};
+  }
   function groups(items, mode, sort, direction, prefs) {
     const grouped = new Map();
     for (const item of items) {
@@ -133,13 +169,7 @@ const holdingsModel = (() => {
         return rowKey === "symbol" ? byName * rowDirection :
           compare(numericValue(a,rowKey), numericValue(b,rowKey), rowDirection) || byName;
       });
-      const value = sum(members,"value");
-      const dayPnl = members.some(item => item.dayPnl == null) ? null :
-        members.reduce((total,item) => total + item.dayPnl,0);
-      const previous = value !== null && dayPnl !== null ? value - dayPnl : null;
-      const dayPercent = previous > 0 ? 100 * dayPnl / previous : null;
-      return {label, members, rowKey, rowDirection, override, value, pnl:sum(members,"pnl"),
-        dayPnl, dayPercent, estimated:members.some(item => item.estimated)};
+      return {label, members, rowKey, rowDirection, override, ...totals(members)};
     });
     return sorted.sort((a,b) => {
       if (!a.label || !b.label) return Number(!a.label) - Number(!b.label);
@@ -148,5 +178,5 @@ const holdingsModel = (() => {
         byName * (sort === "symbol" ? direction : 1);
     });
   }
-  return {source, rows, groups, tag, automatic, number, sortKey, symbolKey, collator};
+  return {source, rows, groups, overview, tag, automatic, number, sortKey, symbolKey, collator};
 })();

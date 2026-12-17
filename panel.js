@@ -15,20 +15,52 @@
   root.adoptedStyleSheets = [sheet];
   root.innerHTML = `
     <section class="panel" aria-label="Grouped holdings">
-      <div class="top"><div><h2>Grouped holdings</h2><p class="sub" id="counts"></p></div>
-        <div class="actions"><button id="manage">Edit sectors</button><button id="rename" hidden>Rename group</button></div></div>
-      <div class="bar"><div class="seg" role="group" aria-label="Group holdings by">
-        <button id="sector">Sectors</button><button id="custom">Custom groups</button></div>
+      <div class="top"><div class="title">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+          <path d="m2 7 10-5 10 5-10 5Z" fill="currentColor" fill-opacity=".15"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg>
+        <div><h2>Grouped holdings</h2><p class="sub" id="counts"></p></div></div>
+        <div class="actions"><button class="link" id="toggle-charts" aria-controls="analytics"></button>
+          <div class="seg" role="group" aria-label="Group holdings by">
+            <button id="sector">Sectors</button><button id="custom">Custom groups</button>
+          </div></div></div>
+      <p class="notice" id="notice" role="status" hidden></p>
+      <div id="overview">
+        <div class="band">
+          <div><span>Current value</span><strong id="capital"></strong><small id="cost"></small></div>
+          <div><span>Total P&amp;L</span><strong id="overall"></strong><small id="return"></small></div>
+          <div><span>Day’s P&amp;L</span><strong id="daily"></strong><small id="daily-rate"></small></div>
+          <div><span>Today’s breadth</span><div id="breadth"></div><small id="moves"></small></div>
+        </div>
+        <p class="sub" id="coverage" hidden></p>
+        <div id="analytics">
+        <section class="charts"><div class="chart-head"><h3 id="chart-title"></h3>
+          <button id="more-bars" class="link" aria-controls="chart-body" aria-expanded="false" hidden></button>
+          <select id="chart-type" aria-label="Chart">
+        <option value="value">Allocation</option><option value="dayPnl">Day’s P&amp;L (₹)</option>
+        <option value="dayPercent">Day’s P&amp;L (%)</option>
+        <option value="trend">Sector trends</option></select></div><div id="chart-body"></div></section>
+        <section class="concentration">
+          <div class="chart-head"><h3>Concentration</h3><small id="scope"></small></div>
+          <div class="distribution">
+            <div id="ring"><strong id="share"></strong><small id="top-label"></small></div>
+            <div id="leaders"></div>
+          </div>
+          <div class="effective"><span>Effective holdings
+            <button id="explain" popovertarget="formula" aria-label="About effective holdings">?</button></span>
+            <strong id="effective"></strong></div>
+          <div popover id="formula">The number of equal-sized holdings with the same concentration. Four equal positions score 4. A larger weight in one lowers that number. Calculated as 1 divided by the sum of squared portfolio weights.</div>
+        </section>
+        </div>
+      </div>
+      <div class="bar">
+        <div class="actions"><input type="search" id="find" aria-label="Find a group or stock" placeholder="Find a group or stock">
+          <button class="primary" id="manage">Edit sectors</button><button id="rename" hidden>Rename group</button></div>
         <div class="actions"><label class="field">Default sort <select id="sort">
           <option value="symbol">Name</option><option value="value">Current value</option>
           <option value="pnl">P&amp;L</option><option value="net">Net change %</option>
-          <option value="day">Day change %</option></select></label><button id="direction"></button></div></div>
-      <p class="notice" id="notice" role="status" hidden></p>
-      <div class="charts"><label class="field">Chart <select id="chart-type">
-        <option value="value">Allocation</option><option value="dayPnl">Day’s P&amp;L (₹)</option>
-        <option value="dayPercent">Day’s P&amp;L (%)</option>
-        <option value="trend">Sector trends</option></select></label><div id="chart-body"></div></div>
-      <div class="bulk"><button class="link" id="bulk"></button></div>
+          <option value="day">Day change %</option></select></label><button id="direction"></button>
+          <div class="bulk"><button class="link" id="bulk"></button></div></div>
+      </div>
       <div id="groups"></div><div id="ungroup-drop" hidden>Move to Ungrouped</div></section>
     <dialog aria-labelledby="edit-title"><div class="edit-head"><h3 id="edit-title"></h3><button id="close">Close</button></div>
       <div class="edit-tools"><input type="search" id="search" aria-label="Find holdings" placeholder="Find holdings">
@@ -53,7 +85,7 @@
   const dialog = root.querySelector("dialog");
   const renameDialog = $("rename-dialog");
   // Outside the shadow root, Kite sees the panel host instead of the focused input.
-  for (const editor of [dialog, renameDialog]) {
+  for (const editor of [dialog, renameDialog, $("find")]) {
     for (const type of ["keydown", "keypress", "keyup"]) {
       editor.addEventListener(type, event => event.stopPropagation());
     }
@@ -61,8 +93,20 @@
   let items = [], currentGroups = [], signature = null, timer, editorSymbols = [];
   const selection = new Set();
   $("chart-type").onchange = drawChart;
+  $("more-bars").onclick = () => {
+    $("more-bars").setAttribute("aria-expanded",String($("more-bars").getAttribute("aria-expanded") !== "true"));
+    drawChart();
+  };
   function drawChart() {
-    holdingsCharts.render($("chart-body"),$("chart-type").value,currentGroups,prefs,fallback(mode()));
+    const view = $("chart-type").value;
+    $("chart-title").textContent = view === "trend" ? "Sector history" :
+      mode() === "sector" ? "By sector" : "By group";
+    const more = $("more-bars");
+    const expanded = more.getAttribute("aria-expanded") === "true";
+    const count = currentGroups.filter(group=>Number.isFinite(group[view])).length;
+    more.hidden = count <= 6;
+    more.textContent = expanded ? "Show less" : "Show all " + count;
+    holdingsCharts.render($("chart-body"),view,currentGroups,prefs,fallback(mode()),jumpToGroup,expanded);
   }
   let editMode;
   let dragging = null;
@@ -183,11 +227,94 @@
     box.append(el("small",label),el("span",(approximate ? "≈ " : "") + formatted,color));
     return box;
   }
+  const weight = n => (n*100).toFixed(1) + "%";
+  function drawOverview() {
+    $("overview").hidden = $("toggle-charts").hidden = !items.length;
+    if (!items.length) return;
+    const stats = model.overview(items);
+    const approx = stats.estimated && stats.dayPnl !== null ? "≈ " : "";
+    $("capital").textContent = amount(stats.value);
+    $("cost").textContent = "Invested " + amount(stats.invested);
+    $("overall").textContent = amount(stats.pnl);
+    $("overall").className = tone(stats.pnl);
+    $("return").textContent = stats.invested > 0 && stats.pnl !== null ?
+      percent.format(stats.pnl / stats.invested) + " on cost" : "Return unavailable";
+    $("daily").textContent = approx + amount(stats.dayPnl);
+    $("daily").className = tone(stats.dayPnl);
+    $("daily-rate").textContent = stats.dayPercent === null ? "Change unavailable" :
+      approx + percent.format(stats.dayPercent / 100) + " today";
+    $("daily").title = approx ? "Estimated from rounded day changes" : "";
+    const {up,down,flat} = stats;
+    $("breadth").replaceChildren();
+    for (const [count,color] of [[up,"pos"],[flat,"flat"],[down,"neg"]]) {
+      if (!count) continue;
+      const segment = el("i",undefined,color);
+      segment.style.flex = count;
+      $("breadth").append(segment);
+    }
+    $("moves").textContent = up+flat+down ? up+" up · "+flat+" flat · "+down+" down" : "No daily moves available";
+    const omitted = stats.missing + stats.count - up - flat - down;
+    $("coverage").hidden = !omitted;
+    $("coverage").textContent = "Some figures are unavailable. Concentration uses priced positions. Breadth counts positions with a known daily move.";
+    $("analytics").hidden = !!prefs.hideCharts;
+    $("toggle-charts").textContent = prefs.hideCharts ? "Show charts" : "Hide charts";
+    $("toggle-charts").setAttribute("aria-expanded",String(!prefs.hideCharts));
+    if (prefs.hideCharts) return;
+    drawChart();
+    $("scope").textContent = stats.count + (stats.count === 1 ? " position" : " positions");
+    $("effective").textContent = stats.count ? stats.effective.toFixed(1) + " of " + stats.count : "—";
+    $("share").textContent = stats.count ? weight(stats.share) : "—";
+    $("top-label").textContent = stats.count ? "Top " + stats.top.length : "No prices";
+    const stops = [];
+    let start = 0;
+    const leaders = $("leaders");
+    stats.top.forEach((p,i)=>{
+      const end = start + 100*p.weight;
+      const color = "var(--slice" + i + ")";
+      stops.push(color+" "+start+"% "+end+"%");
+      start = end;
+      let button = leaders.children[i];
+      if (!button) {
+        button = el("button");
+        button.append(el("i"),el("span"),el("strong"));
+        button.firstChild.style.background = color;
+        leaders.append(button);
+      }
+      button.children[1].textContent = p.symbol;
+      button.lastChild.textContent = weight(p.weight);
+      button.title = "Show " + p.symbol + " · " + amount(p.value);
+      button.onclick = () => {
+        const group = currentGroups.find(g=>g.members.some(row=>row.symbol === p.symbol));
+        if (group) jumpToGroup(group.label,p.symbol);
+      };
+    });
+    while (leaders.children.length > stats.top.length) leaders.lastChild.remove();
+    stops.push("var(--track) "+start+"% 100%");
+    $("ring").style.background = stats.count ? "conic-gradient("+stops.join(",")+")" : "var(--track)";
+  }
+  async function jumpToGroup(label,symbol) {
+    $("find").value = "";
+    if (prefs[foldKey(label)]) {
+      if (!await save({[foldKey(label)]:false})) return;
+    } else render();
+    const group = [...$("groups").children].find(d=>d.dataset.label === label);
+    if (!group) return;
+    const target = symbol && [...group.querySelectorAll("tbody tr")].find(tr=>tr.cells[0].textContent === symbol);
+    const node = target || group.querySelector("summary");
+    if (target) target.tabIndex = -1;
+    node.focus({preventScroll:true});
+    node.scrollIntoView({block:"center",inline:"nearest"});
+  }
+  function matchingGroups() {
+    const term = $("find").value.trim().toLowerCase();
+    return currentGroups.filter(group=>!term || (group.label || fallback(mode())).toLowerCase().includes(term) ||
+      group.members.some(row=>row.symbol.toLowerCase().includes(term)));
+  }
   function render() {
     if (dragging) return; // Keep the source cell mounted as Kite refreshes prices.
     const m = mode(), key = sort();
     currentGroups = model.groups(items,m,key,direction(),prefs);
-    drawChart();
+    drawOverview();
     const groups = $("groups");
     const previous = root.activeElement;
     const focused = previous?.closest("details")?.dataset.label;
@@ -206,11 +333,12 @@
     $("direction").textContent = direction() === 1 ? "↑" : "↓";
     $("direction").title = order + " · Reverse sort";
     $("direction").setAttribute("aria-label", $("direction").title);
-    const allOpen = currentGroups.every(group => !prefs[foldKey(group.label)]);
+    const visible = matchingGroups();
+    const allOpen = visible.every(group => !prefs[foldKey(group.label)]);
     $("bulk").textContent = allOpen ? "Collapse all" : "Expand all";
-    $("bulk").parentElement.hidden = !currentGroups.length;
+    $("bulk").parentElement.hidden = !visible.length;
     let restoreFocus;
-    for (const group of currentGroups) {
+    for (const group of visible) {
       const details = el("details"), summary = el("summary");
       details.dataset.label = group.label;
       details.open = !prefs[foldKey(group.label)];
@@ -256,19 +384,34 @@
       }
       fragment.append(details);
     }
-    if (!items.length) fragment.append(el("p","No visible holding rows. Check Kite’s holdings list or filters above.","empty"));
+    if (!items.length) fragment.append(el("p","No visible holding rows. Check Kite’s holdings list or filters.","empty"));
+    else if (!visible.length) fragment.append(el("p","No matching groups or stocks.","empty"));
     groups.replaceChildren(fragment);
     for (const scroll of groups.querySelectorAll(".scroll")) {
       scroll.scrollLeft = offsets.get(scroll.closest("details").dataset.label) || 0;
     }
     restoreFocus?.focus({preventScroll:true});
   }
+  $("toggle-charts").onclick = () => save({hideCharts:!prefs.hideCharts});
+  $("find").oninput = render;
+  $("find").onkeydown = event => {
+    if (event.key !== "Enter") return;
+    const term = $("find").value.trim().toLowerCase();
+    if (!term) return;
+    const matches = matchingGroups();
+    const group = matches.find(g=>g.members.some(row=>row.symbol.toLowerCase() === term)) || matches[0];
+    if (!group) return;
+    const row = group.members.find(r=>r.symbol.toLowerCase() === term) ||
+      group.members.find(r=>r.symbol.toLowerCase().includes(term));
+    jumpToGroup(group.label,row?.symbol);
+  };
   for (const value of ["sector","custom"]) $(value).onclick = () => save({mode:value});
   $("sort").onchange = () => save({sort:$("sort").value, direction:$("sort").value === "symbol" ? 1 : -1});
   $("direction").onclick = () => save({direction:-direction()});
   $("bulk").onclick = () => {
-    const collapse = currentGroups.every(group => !prefs[foldKey(group.label)]);
-    save(Object.fromEntries(currentGroups.map(group => [foldKey(group.label),collapse])));
+    const visible = matchingGroups();
+    const collapse = visible.every(group => !prefs[foldKey(group.label)]);
+    save(Object.fromEntries(visible.map(group => [foldKey(group.label),collapse])));
   };
 
   function matches() {

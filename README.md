@@ -1,13 +1,8 @@
 # Zerodha Holding Organiser
 
-Organized Group View 
-<img width="1097" height="339" alt="Screenshot 2026-12-07 133419" src="https://github.com/user-attachments/assets/9017c7bf-12ba-46a7-a612-af370a8bd307" />
-
-Sector Based View
-<img width="1112" height="871" alt="Screenshot 2026-12-07 133349" src="https://github.com/user-attachments/assets/e7ecf174-791a-41e1-9b72-07595e9220bd" />
-
-
 Zerodha Holding Organiser is a Chrome extension for the Holdings page on Zerodha Kite web. Open **Grouped holdings** beside **Holdings** in Kite’s navigation bar. It shows how much of your portfolio is in a sector or strategy, which groups moved today, and which holdings contributed to that move.
+
+![Grouped holdings dashboard showing daily sector gains and losses and the five largest positions, using sample data](docs/dashboard.png)
 
 **Sectors** automatically groups recognised holdings by business sector, with separate categories for supported funds and trusts. **Custom groups** lets you organise the same portfolio around how you invest, with labels such as **Long-term**, **Swing trades**, or **Dividend holdings**. Switch between the two views whenever you like.
 
@@ -15,7 +10,7 @@ Each group header shows its holding count, current value, total P&L, Day’s cha
 
 ## Install
 
-1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.6.1.zip) and extract it.
+1. [Download the extension ZIP](https://github.com/deepakr1618/ZerodhaHoldingOrganiser/raw/refs/heads/main/ZerodhaHoldingOrganiser-v1.7.0.zip) and extract it.
 2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted `extension` folder containing `manifest.json`.
 4. Refresh [Kite](https://kite.zerodha.com/) and open **Grouped holdings** from the navigation bar.
@@ -26,9 +21,19 @@ To update an existing installation, copy the files from the new `extension` fold
 
 Open **Sectors** to compare the current value and daily move of Financial Services and Information Technology. Expand Information Technology and click **Day chg.** to see which stocks moved the most in percentage terms. For a separate strategy view, switch to **Custom groups**, choose **Manage groups**, and assign selected holdings to **Long-term** or **Swing trades**.
 
+## Portfolio overview
+
+The summary shows current value, investment, total and daily P&L, and **Today’s breadth**. Breadth counts open, priced positions with a known daily move as up, flat or down. The daily percentage uses the combined previous-close value. A dash means a required figure is unavailable.
+
+**Concentration** shows the five largest holdings and their combined share of current value. Select a symbol to open its group and jump to the row. **Effective holdings** expresses concentration as an equivalent number of equal-sized positions. For example, two holdings weighted 75% and 25% give 1.6 effective holdings. The calculation uses `1 / sum(weight²)` across all positive, priced positions, combining rows with the same symbol. It measures position size only and ignores correlations. Sold and unpriced positions are excluded.
+
+Type a name or symbol in **Find a group or stock** to narrow the list. Each matching group keeps all its rows. Press Enter to jump to a match. Search leaves the overview and charts unchanged. **Hide charts** saves space and Chrome remembers the setting.
+
 ## Portfolio charts
 
 **Allocation** shows the value and percentage weight of each visible sector or custom group. **Day’s P&L** shows gains and losses in rupees on opposite sides of zero. **Day’s P&L (%)** ranks sectors or custom groups by daily P&L divided by the group’s previous-close value. Groups with missing values are excluded from the chart and its allocation denominator.
+
+Select a chart bar to open the corresponding group. For more than six groups, allocation starts with the six largest. Daily rankings show the three highest and three lowest values, with a dashed divider between them. Click **Show all** to see the entire ranking.
 
 **Sector trends** overlays each sector’s daily percentage change on a shared scale. Use the legend to choose sectors and hover over a point for its date and value. Dotted segments connect observations separated by unrecorded dates. These are the moves in your own holdings as classified on each date.
 
@@ -67,6 +72,8 @@ The extension runs on `kite.zerodha.com` and reads the Holdings table rendered b
 ## Development
 
 Load the repository folder containing `manifest.json` in Chrome as an unpacked extension. The runtime uses plain JavaScript and requires no build or dependencies. After editing, reload the extension and refresh Kite.
+
+Run `node tests/overview.test.cjs` with Node.js 18 or newer to check the portfolio calculations.
 
 Open a GitHub issue for bugs or suggestions. Browser and extension versions plus steps to reproduce are helpful. Redact account identifiers and holdings from screenshots and logs before posting.
 

@@ -50,26 +50,35 @@ const holdingsCharts = (() => {
     if (text !== undefined) node.textContent=text;
     return node;
   }
-  function bars(box,groups,field) {
+  function bars(box,groups,field,jump,expanded) {
     const allocation = field === "value";
     const known = groups.filter(g=>Number.isFinite(g[field])).sort((a,b)=>b[field]-a[field]);
     if (!known.length) { box.append(element("p","No values available for this view.")); return; }
     const total = known.reduce((n,g)=>n+g[field],0);
     const max = Math.max(...known.map(g=>Math.abs(g[field]))) || 1;
-    for (const g of known) {
-      const row=element("div"), track=element("div"), fill=element("i");
+    if (known.length<groups.length) box.append(element("small","Only groups with available values are included."));
+    // Keep both ends of a long daily ranking visible at the same time.
+    const compact = !expanded && known.length > 6;
+    const visible = !compact ? known : allocation ? known.slice(0,6) : [...known.slice(0,3),...known.slice(-3)];
+    for (const [index,g] of visible.entries()) {
+      const row=element("button"), track=element("div"), fill=element("i");
+      row.dataset.label=g.label;
+      row.title="Open "+(g.label || g.fallback);
+      row.onclick=()=>jump(g.label);
       row.className="chart-row"; track.className=allocation?"chart-track":"chart-track signed";
+      if (compact && !allocation && index===3) row.classList.add("rank-gap");
       const width=Math.abs(g[field])/max*(allocation?100:50);
       fill.style.width=width+"%";
       fill.style.left=(allocation?0:g[field]<0?50-width:50)+"%";
-      fill.style.background=allocation?"var(--active)":g[field]<0?"var(--negative)":"var(--positive)";
+      fill.style.background=allocation?"var(--allocation)":g[field]<0?"var(--negative)":"var(--positive)";
       track.append(fill);
       let value=field==="dayPercent" ? pct(g.dayPercent) : money.format(g[field]);
-      if (allocation && total>0) value=pct(100*g.value/total)+" · "+value;
-      row.append(element("span",g.label || g.fallback),track,element("span",(!allocation && g.estimated?"≈ ":"")+value));
+      const number=element("span",(!allocation && g.estimated?"≈ ":"")+value);
+      if (allocation && total>0) number.prepend(element("b",pct(100*g.value/total)));
+      if (!allocation) number.className=g[field]>0?"pos":g[field]<0?"neg":"";
+      row.append(element("span",g.label || g.fallback),track,number);
       box.append(row);
     }
-    if (known.length<groups.length) box.append(element("small","Groups with unavailable values are excluded."));
   }
   function trend(box,prefs) {
     const prefix=accountPrefix();
@@ -125,7 +134,7 @@ const holdingsCharts = (() => {
     draw();
     if (days.length===1) box.append(element("small","One date recorded. Overlaid lines appear as more dates are saved."));
   }
-  function render(box,view,groups,prefs,fallback) {
+  function render(box,view,groups,prefs,fallback,jump,expanded) {
     // Price ticks re-render the holdings table. Keep focused legend controls in place.
     if (view==="trend") {
       const prefix = accountPrefix();
@@ -134,9 +143,13 @@ const holdingsCharts = (() => {
       if (signature===renderedHistory) return;
       renderedHistory=signature;
     } else renderedHistory=null;
+    const focused=box.querySelector(".chart-row:focus")?.dataset.label;
     box.replaceChildren();
     if (view==="trend") trend(box,prefs);
-    else bars(box,groups.map(g=>({...g,fallback})),view);
+    else {
+      bars(box,groups.map(g=>({...g,fallback})),view,jump,expanded);
+      if (focused!==undefined) [...box.children].find(node=>node.dataset.label===focused)?.focus({preventScroll:true});
+    }
   }
   return {capture,render};
 })();

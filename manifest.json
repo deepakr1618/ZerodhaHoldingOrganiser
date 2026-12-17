@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Holdings Groups for Kite",
-  "version": "1.6.1",
-  "description": "Organise visible Kite holdings by sector or personal group, sort them, and expand or collapse each group.",
+  "version": "1.7.0",
+  "description": "Organise Kite holdings by sector or custom group, explore portfolio concentration and daily moves, and save notes and alerts.",
   "permissions": ["storage"],
   "content_scripts": [{
     "matches": ["https://kite.zerodha.com/*"],
