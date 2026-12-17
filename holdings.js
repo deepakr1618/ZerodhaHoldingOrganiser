@@ -51,9 +51,9 @@ const holdingsModel = (() => {
             Object.defineProperties(row, {sourceRow:{value:tr}, symbolNode:{value:instrument || cell}});
           } else {
             row[key] = clean(cell);
-            // Kite renders zero market value as N/A. Use the whole quantity cell:
+            // Kite can render sold positions' value and invested amount as N/A. Use the whole quantity cell:
             // a zero settled quantity can still have T1, pledged or MTF shares.
-            if (key === "value" && row.value === "N/A" && number(row.qty) === 0) row.value = "0.00";
+            if ((key === "value" || key === "invested") && row[key] === "N/A" && number(row.qty) === 0) row[key] = "0.00";
             if (key === "day") Object.assign(row, dailyMove(cell, row));
             if (key === "qty") {
               const main = Array.from(cell?.childNodes || []).filter(node => node.nodeType === Node.TEXT_NODE)
